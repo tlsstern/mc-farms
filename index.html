@@ -15,10 +15,10 @@
   /* ---------- Tokens ---------- */
   :root {
     color-scheme: light dark;
-    --bg:#f3efe6; --surface:#fbf8f2; --surface-2:#e9e3d6; --fg:#1d1a15; --muted:#5f584c; --faint:#877f71;
+    --bg:#f3efe6; --surface:#fbf8f2; --surface-2:#e9e3d6; --fg:#1d1a15; --muted:#5f584c; --faint:#6f685b;
     --line:#ddd5c5; --line-strong:#c6bca8; --press-bg:rgba(60,45,20,.07);
     --accent:#3d7a1a; --accent-fg:#ffffff; --accent-soft:#e0ead0; --accent-ink:#2e6311;
-    --danger:#b3392b; --danger-soft:#f6e1da; --warn-soft:#f3e7c8; --warn-ink:#765607;
+    --on-toast:#a9de6e; --danger:#b3392b; --danger-soft:#f6e1da; --warn-soft:#f3e7c8; --warn-ink:#765607;
     --over:#4f8f2a; --nether:#b53a2c; --end:#7b66b3;
     --sk-base:#e6dfd1; --sk-hi:rgba(255,255,255,.6);
     --font: "Schibsted Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -33,10 +33,10 @@
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --bg:#121110; --surface:#1b1a17; --surface-2:#24221e; --fg:#eee8dc; --muted:#a9a194; --faint:#7d766a;
+      --bg:#121110; --surface:#1b1a17; --surface-2:#24221e; --fg:#eee8dc; --muted:#a9a194; --faint:#8f887b;
       --line:#2b2924; --line-strong:#3f3b34; --press-bg:rgba(255,240,210,.06);
       --accent:#8fcf4a; --accent-fg:#14210a; --accent-soft:#263619; --accent-ink:#a9de6e;
-      --danger:#ec7a6a; --danger-soft:#3a201b; --warn-soft:#382f18; --warn-ink:#e6c46a;
+      --on-toast:#2e6311; --danger:#ec7a6a; --danger-soft:#3a201b; --warn-soft:#382f18; --warn-ink:#e6c46a;
       --over:#8fcf4a; --nether:#ec7a6a; --end:#b8a4ec;
       --sk-base:#24221e; --sk-hi:rgba(255,240,210,.06);
     }
@@ -118,6 +118,7 @@
     position:fixed; left:0; right:0; bottom:calc(var(--tab-h) + var(--safe-b)); z-index:29;
     height:var(--bar-h); padding:10px 16px; background:var(--bg); border-top:1px solid var(--line);
     display:grid; grid-template-columns: 1fr auto; gap:10px;
+    animation: view-in var(--dur) var(--ease-out) backwards;
   }
   .actionbar[hidden] { display:none; }
 
@@ -143,11 +144,12 @@
   .icon-btn svg { width:22px; height:22px; }
 
   .bar { display:flex; height:6px; border-radius:99px; overflow:hidden; background:var(--surface-2); }
-  .bar i { display:block; height:100%; }
+  .bar i { display:block; width:100%; height:100%; transform-origin:0 50%; transition:transform var(--dur) var(--ease-out); }
   .bar .b-built { background:var(--accent); }
   .bar .b-building { background:color-mix(in oklab, var(--accent) 45%, transparent); }
   .bar .b-planned { background:var(--line-strong); }
 
+  .whole { white-space:nowrap; }
   .dim { display:inline-flex; align-items:center; gap:6px; font-size:13px; color:var(--muted); white-space:nowrap; }
   .dim::before { content:""; width:8px; height:8px; border-radius:2px; background:currentColor; }
   .dim-overworld::before { background:var(--over); }
@@ -229,6 +231,7 @@
   .row-name { font-size:17px; font-weight:600; letter-spacing:-.01em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .row-sub { display:flex; align-items:center; gap:8px; flex-wrap:nowrap; overflow:hidden; font-size:13px; color:var(--muted); }
   .row-sub > .dim, .row-sub > .diff { flex:none; }
+  @media (max-width:379px) { .row-sub .diff b { display:none; } }
   .row-sub .creator { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; flex:0 1 auto; }
   .chev { width:18px; height:18px; color:var(--faint); flex:none; }
   .thumb { flex:none; width:88px; aspect-ratio:16/9; border-radius:4px; overflow:hidden; background:var(--surface-2); }
@@ -449,6 +452,7 @@
   .tip { display:flex; gap:10px; padding:12px 14px; border-radius:var(--r); background:var(--surface); font-size:14px; color:var(--muted); }
   .tip svg { width:18px; height:18px; flex:none; margin-top:2px; }
   .tip b { color:var(--fg); }
+  .link-again { min-height:44px; margin:-12px 0; padding:0 4px; font-weight:600; color:var(--accent-ink); text-decoration:underline; text-underline-offset:4px; }
   .ff { display:grid; gap:6px; }
   .ff label { font-size:14px; font-weight:600; }
   .ff input, .ff textarea {
@@ -463,7 +467,7 @@
   @keyframes nudge { 25% { transform:translateX(-4px); } 75% { transform:translateX(4px); } }
   .ff .err:not([hidden]) { animation: nudge 180ms var(--ease-out); }
   .bot-here { justify-self:start; }
-  .toast .undo { margin-left:6px; min-height:36px; padding:0 10px; border-radius:8px; color:var(--accent); font-weight:700; }
+  .toast .undo { margin:0 -12px 0 2px; min-height:44px; padding:0 12px; border-radius:8px; color:var(--on-toast); font-weight:700; }
 
   /* ---------- sheet ---------- */
   .sheet-wrap { position:fixed; inset:0; z-index:50; }
@@ -491,16 +495,25 @@
   .opt small { display:block; font-weight:400; color:var(--muted); font-size:13px; }
 
   /* ---------- toast ---------- */
+  /* phone: a strip on top of the bars at the foot, from edge to edge; it slides out from behind them */
   .toast {
-    position:fixed; left:50%; bottom:calc(var(--tab-h) + var(--safe-b) + 14px); translate:-50% 0; z-index:60;
-    background:var(--fg); color:var(--bg); padding:12px 18px; border-radius:999px; font-size:15px; font-weight:600;
-    max-width:calc(100vw - 32px); box-shadow:0 8px 24px rgba(0,0,0,.18); display:flex; align-items:center; gap:10px;
+    position:fixed; left:0; right:0; bottom:calc(var(--tab-h) + var(--safe-b)); z-index:28;
+    min-height:52px; padding:4px 16px; background:var(--fg); color:var(--bg); font-size:15px; font-weight:600;
+    display:flex; align-items:center; gap:10px;
     transition: opacity var(--dur) var(--ease-out), transform var(--dur) var(--ease-out);
   }
-  body.has-bar .toast { bottom:calc(var(--tab-h) + var(--bar-h) + var(--safe-b) + 14px); }
-  @starting-style { .toast { opacity:0; transform: translateY(8px); } }
-  .toast.leaving { opacity:0; transform: translateY(4px); }
-  .toast svg { width:18px; height:18px; color:var(--accent); }
+  .toast > span { flex:1; min-width:0; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; }
+  body.has-bar .toast { bottom:calc(var(--tab-h) + var(--bar-h) + var(--safe-b)); }
+  /* the last row can be scrolled clear of it */
+  body:has(> .toast) main { padding-bottom:calc(var(--tab-h) + var(--safe-b) + 84px); }
+  body.has-bar:has(> .toast) main { padding-bottom:calc(var(--tab-h) + var(--bar-h) + var(--safe-b) + 84px); }
+  .toast.leaving { transform:translateY(100%); }
+  @starting-style { .toast { transform:translateY(100%); } }
+  /* with a sheet open its own buttons are at the foot */
+  body.sheet-open .toast { top:calc(env(safe-area-inset-top, 0px) + 12px); bottom:auto; left:16px; right:16px; z-index:60; border-radius:12px; }
+  body.sheet-open .toast.leaving { opacity:0; transform:translateY(-4px); }
+  @starting-style { body.sheet-open .toast { opacity:0; transform:translateY(-8px); } }
+  .toast svg { width:18px; height:18px; flex:none; color:var(--on-toast); }
 
   /* ---------- hover, pointer devices only ---------- */
   @media (hover: hover) {
@@ -531,26 +544,33 @@
     .topbar { position:sticky; top:0; z-index:30; padding:0 24px; gap:28px; }
     .top-tabs { display:grid; }
     .tabbar, .actionbar { display:none !important; }
-    body.has-bar main, main { padding:0 24px 40px; max-width:1440px; }
-    .toast, body.has-bar .toast { bottom:24px; }
+    body.has-bar main, body:has(> .toast) main, main { padding:0 24px 40px; max-width:1440px; }
+    .toast, body.has-bar .toast, body.sheet-open .toast {
+      left:50%; right:auto; bottom:24px; translate:-50% 0; z-index:60; width:max-content; max-width:min(560px, calc(100vw - 32px));
+      min-height:0; padding:12px 18px; border-radius:999px; box-shadow:0 8px 24px rgba(0,0,0,.18);
+    }
+    body.sheet-open .toast { bottom:auto; }
+    .toast .undo { margin:-8px -8px -8px 2px; }
+    .toast.leaving { opacity:0; transform:translateY(4px); }
+    @starting-style { .toast { opacity:0; transform:translateY(8px); } }
     .sheet-wrap .sheet { bottom:24px; border-radius:16px; }
 
     .split { display:grid; grid-template-columns: 360px minmax(0,1fr); gap:32px; align-items:start; }
-    .rail { position:sticky; top:var(--header-h); max-height:calc(100dvh - var(--header-h)); overflow-y:auto; overscroll-behavior:contain; padding:20px 12px 24px 0; scrollbar-gutter:stable; scrollbar-width:thin; scrollbar-color:transparent transparent; transition:scrollbar-color var(--dur) var(--ease-out); }
-    .rail:hover, .rail:focus-within { scrollbar-color:var(--line-strong) transparent; }
+    .rail { position:sticky; top:var(--header-h); max-height:calc(100dvh - var(--header-h)); overflow-y:auto; overscroll-behavior:contain; padding:20px 12px 24px 0; scrollbar-width:none; } /* scrolls without a bar of its own: a second one stood beside the page's */
     .rail .list-head { padding-top:0; }
     .rail .h2 { font-size:24px; }
     .rail .progress-line strong { font-size:24px; }
     .rail .farm-row { margin:0; padding:10px 12px; }
     .rail .thumb { width:60px; }
     .rail .row-sub .creator { display:none; }
+    .rail .row-sub .dim, .rail .row-sub .diff { gap:4px; }
     .pane { padding:24px 0 0; min-height:calc(100dvh - var(--header-h) - 40px); }
     .detail-top { display:none; }
     .d-head { grid-template-columns: minmax(0,1fr) auto; align-items:start; column-gap:24px; padding-top:0; }
     .d-head > :not(.d-actions) { grid-column:1; }
     .d-actions { display:flex; grid-column:2; grid-row:1 / span 3; flex-direction:column; align-items:stretch; gap:10px; width:380px; }
-    .d-actions .links { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-    .d-actions .links .btn { min-width:0; overflow:hidden; text-overflow:ellipsis; padding:0 12px; }
+    .d-actions .links { display:grid; grid-template-columns:auto auto; gap:10px; }
+    .d-actions .links .btn { min-width:0; overflow:hidden; text-overflow:ellipsis; padding:0 8px; gap:6px; }
     .d-head .h2 { font-size:44px; }
     .d-grid { grid-template-columns: minmax(0, 1.15fr) minmax(360px, 1fr); grid-template-areas: "a b" "c b"; gap:28px 36px; align-items:start; }
     .col-a { grid-area:a; } .col-b { grid-area:b; } .col-c { grid-area:c; }
@@ -674,8 +694,10 @@
     modFilter: store.get('modFilter', 'all'), howto: false, cmdShut: store.get('cmdShut', {}),
     coords: store.get('coords', {}), afk: store.get('afk', null), rates: store.get('rates', {}),
     mats: store.get('mats', {}), notNow: [].concat(store.get('notNow', [])),
-    navCount: 0, listScroll: 0, prevRoute: null,
+    navCount: 0, listScroll: 0, prevRoute: null, worldError: false,
   };
+  /* the plan itself, with what an empty one holds; the rest above is how this tab looks at it */
+  const EMPTY = { status: {}, design: {}, got: {}, installed: {}, cmds: [], coords: {}, afk: null, rates: {}, mats: {}, notNow: [] };
 
   const STATUSES = [
     { v: 'planned', l: 'Planned', d: 'On the list, not started' },
@@ -687,7 +709,8 @@
   /* what the world scan found (world.json); a status set by hand wins over it */
   const worldOf = (id) => S.world ? S.world.builds.find((b) => b.farm === id) || null : null;
   const valid = (v) => STATUSES.some((s) => s.v === v);
-  const statusOf = (id) => valid(S.status[id]) ? S.status[id] : (worldOf(id) && valid(worldOf(id).status) ? worldOf(id).status : '');
+  /* 'none': cleared by hand, so the scan's own status does not come back */
+  const statusOf = (id) => valid(S.status[id]) ? S.status[id] : S.status[id] === 'none' ? '' : (worldOf(id) && valid(worldOf(id).status) ? worldOf(id).status : '');
   const DEPTHS = [
     { value: 'placed', label: 'As placed' },
     { value: 'ingredients', label: 'Ingredients' },
@@ -701,7 +724,11 @@
   const designIdx = (f) => { const n = designsOf(f).length; const i = Number(S.design[f.id]) || 0; return i >= 0 && i < n ? i : 0; };
   const designOf = (f) => designsOf(f)[designIdx(f)] || null;
   const farmById = (id) => S.farms.find((f) => f.id === id);
-  const today = () => new Date().toISOString().slice(0, 10);
+  /* his own day: at half past midnight in Zurich UTC is still yesterday */
+  const today = () => { const d = new Date(); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-'); };
+  const many = (n, one, more) => `${fmt(n)} ${n === 1 ? one : more || one + 's'}`;
+  /* a name in a message: cut at a word, so what happened to it still fits */
+  const short = (s) => { const t = String(s); if (t.length <= 32) return t; const c = t.slice(0, 31); const w = c.lastIndexOf(' '); return `${(w > 16 ? c.slice(0, w) : c).trim()}…`; };
 
   /* where a farm is: his own coordinates win over the world scan */
   const DIM_OK = (d) => (['overworld', 'nether', 'end'].includes(d) ? d : '');
@@ -747,6 +774,19 @@
     c.total = S.farms.length - c.skip;
     return c;
   }
+  const fillBar = (got, n) => `<div class="bar"><i class="b-built" style="transform:scaleX(${n ? got / n : 0})"></i></div>`;
+  /* new numbers into the elements that are there, so a bar grows and a square changes colour; another shape is drawn new */
+  function redraw(el, html) {
+    const next = el.cloneNode(false); next.innerHTML = html;
+    const same = (a, b) => a.nodeName === b.nodeName && a.childNodes.length === b.childNodes.length && [...a.childNodes].every((x, i) => same(x, b.childNodes[i]));
+    const put = (a, b) => {
+      if (a.nodeType === 3) { if (a.data !== b.data) a.data = b.data; return; }
+      ['class', 'style', 'aria-label'].forEach((k) => { const v = b.getAttribute(k); if (a.getAttribute(k) !== v) a.setAttribute(k, v || ''); });
+      a.childNodes.forEach((x, i) => put(x, b.childNodes[i]));
+    };
+    if (same(el, next)) el.childNodes.forEach((x, i) => put(x, next.childNodes[i]));
+    else el.innerHTML = html;
+  }
   /* one slot per farm, like the hotbar: built, then building, then planned, then empty */
   function progressBar(c) {
     const slots = [['built', c.built], ['building', c.building], ['planned', c.planned], ['', c.total - c.built - c.building - c.planned]]
@@ -759,9 +799,9 @@
   }
   function refreshProgress() {
     const c = counts();
-    $$('[data-progress]').forEach((el) => { el.innerHTML = progressText(c) + progressBar(c); });
+    $$('[data-progress]').forEach((el) => redraw(el, progressText(c) + progressBar(c)));
     const top = $('[data-top-progress]');
-    if (top) top.innerHTML = S.loaded && S.farms.length ? `<span class="num">${c.built}/${c.total} built</span>${progressBar(c)}` : '';
+    if (top) redraw(top, S.loaded && S.farms.length ? `<span class="num">${c.built}/${c.total} built</span>${progressBar(c)}` : '');
   }
 
   /* item swatch colour, by keyword */
@@ -828,7 +868,7 @@
   function gatheredLine(res, keyPrefix) {
     const n = res.items.length;
     const got = res.items.filter((it) => S.got[keyPrefix + it.id]).length;
-    return `<div class="gathered" data-gathered><span class="num">${got} of ${n} gathered</span><div class="bar"><i class="b-built" style="width:${n ? got / n * 100 : 0}%"></i></div></div>`;
+    return `<div class="gathered" data-gathered><span class="num">${got} of ${n} gathered</span>${fillBar(got, n)}</div>`;
   }
   function listText(res) { return res.items.map((it) => `${it.count == null ? '?' : it.count} x ${it.name}${it.stack ? ` (${it.stack})` : ''}`).join('\n'); }
 
@@ -884,6 +924,7 @@
     return `<div class="list-head">
       ${compact ? '' : '<h2 class="h2">Farms</h2>'}
       <div data-progress></div>
+      ${S.worldError ? `<p class="muted">Your world scan did not load, so farms it found may show as not built. <button type="button" class="link-again" data-action="retry">Try again</button></p>` : ''}
       ${compact ? '' : `<div class="phone-only" data-next>${nextCard()}</div>`}
       <div class="searchrow">
         <label class="field"><span class="sr-only">Search farms</span>${I.search}<input type="search" data-search placeholder="Search farms" value="${esc(S.q)}" autocomplete="off" enterkeyhint="search"></label>
@@ -968,7 +1009,8 @@
         <div class="ff"><label for="afk-at">Where you stand</label><input id="afk-at" autocomplete="off" spellcheck="false" placeholder="Paste F3 + C, or x y z" value="${a ? esc(xyz(a)) : ''}">
           <p class="err" data-err hidden>Paste F3 + C or type three numbers.</p></div>
         <div class="ff"><label for="afk-dim">Dimension</label><div class="select"><select id="afk-dim">${Object.entries(DIMS).map(([k, l]) => `<option value="${k}"${(a ? a.dim : 'overworld') === k ? ' selected' : ''}>${l}</option>`).join('')}</select></div></div>
-        <div class="ff"><label for="afk-sim">Simulation distance (chunks)</label><input id="afk-sim" type="number" inputmode="numeric" min="5" max="32" value="${a ? a.sim : 12}"><small>Options → Video Settings. 12 unless you changed it.</small></div>
+        <div class="ff"><label for="afk-sim">Simulation distance (chunks)</label><input id="afk-sim" inputmode="numeric" autocomplete="off" value="${a ? a.sim || 12 : 12}">
+          <p class="err" data-err-sim hidden>A whole number from 5 to 32.</p><small>Options → Video Settings. 12 unless you changed it.</small></div>
       </form>`,
       `${a ? '<button type="button" class="btn btn-quiet press" data-action="afk-clear">Clear</button>' : '<button type="button" class="btn btn-quiet press" data-action="sheet-close">Cancel</button>'}<button type="button" class="btn btn-primary press" data-action="afk-save">Check farms</button>`,
       (wrap) => { const at = $('#afk-at', wrap); at.addEventListener('input', () => { const p = FP.parseCoords(at.value); if (p && p.dim) $('#afk-dim', wrap).value = p.dim; }); });
@@ -976,10 +1018,16 @@
   function saveAfk() {
     const at = $('#afk-at'); if (!at) return;
     const p = FP.parseCoords(at.value);
-    if (!p) { const err = $('[data-afk-form] [data-err]'); err.hidden = true; void err.offsetWidth; err.hidden = false; at.setAttribute('aria-invalid', 'true'); at.focus(); return; }
-    const sim = Math.max(5, Math.min(32, Math.round(Number($('#afk-sim').value) || 12)));
+    if (!p) { wrong(at, '[data-err]'); return; }
+    const sim = FP.readCount($('#afk-sim').value);
+    if (!Number.isInteger(sim) || sim < 5 || sim > 32) { wrong($('#afk-sim'), '[data-err-sim]'); return; }
     S.afk = { x: p.x, y: p.y, z: p.z, dim: p.dim || $('#afk-dim').value, sim };
     store.set('afk', S.afk); closeSheet(); refreshSide(); toast('AFK spot saved');
+  }
+  /* the reason under the field it is about, and the cursor in it */
+  function wrong(field, sel) {
+    const err = $(sel, field.closest('.ff')) || $(sel, field.form); err.hidden = true; void err.offsetWidth; err.hidden = false;
+    field.setAttribute('aria-invalid', 'true'); field.focus(); fieldInView();
   }
   const refreshSide = () => { $$('[data-afk]').forEach((el) => { el.outerHTML = afkBlock(); }); };
 
@@ -990,20 +1038,27 @@
       <button type="button" class="btn press" data-action="plan-copy" style="justify-self:start">${I.copy}Copy my plan link</button></section>`;
   }
   async function copyPlan() {
-    const code = await FP.packPlan(Object.fromEntries(FP.PLAN_KEYS.map((k) => [k, S[k]])));
-    copy(`${location.href.split('#')[0]}#/plan/${code}`, 1, 'Plan link copied');
+    const link = FP.packPlan(Object.fromEntries(FP.PLAN_KEYS.map((k) => [k, S[k]]))).then((code) => `${location.href.split('#')[0]}#/plan/${code}`);
+    /* Safari copies only in the moment of the tap and packing takes longer than that: it gets the promise */
+    if (navigator.clipboard && navigator.clipboard.write && window.ClipboardItem) {
+      try {
+        await navigator.clipboard.write([new ClipboardItem({ 'text/plain': link.then((t) => new Blob([t], { type: 'text/plain' })) })]);
+        toast('Plan link copied'); return;
+      } catch (e) { /* the plain way below */ }
+    }
+    copy(await link, 1, 'Plan link copied');
   }
   async function offerPlan(code) {
     const plan = await FP.unpackPlan(code);
     if (!plan) { toast("That plan link is broken"); return; }
     const n = (o) => (o && typeof o === 'object' ? Object.keys(o).length : 0);
-    const parts = [n(plan.status) && `${n(plan.status)} farm statuses`, n(plan.got) && `${n(plan.got)} ticked materials`, n(plan.installed) && `${n(plan.installed)} installed mods`, arr(plan.cmds).length && `${plan.cmds.length} commands`, n(plan.coords) && `${n(plan.coords)} coordinates`].filter(Boolean);
+    const part = (k, one, more) => { const c = k === 'cmds' ? arr(plan[k]).length : n(plan[k]); return c && many(c, one, more); };
+    const parts = [part('status', 'farm status', 'farm statuses'), part('got', 'ticked material'), part('installed', 'installed mod'), part('cmds', 'command'), part('coords', 'farm with coordinates', 'farms with coordinates'), part('mats', 'pasted material list'), part('rates', 'measured rate'), plan.afk && 'an AFK spot'].filter(Boolean);
     openSheet('Load this plan?', `<p>${esc(parts.join(', ') || 'An empty plan')}.</p><p class="muted">It replaces the plan saved in this browser.</p>`,
       `<button type="button" class="btn btn-quiet press" data-action="sheet-close">Keep mine</button><button type="button" class="btn btn-primary press" data-action="plan-load">Load plan</button>`);
     S.pendingPlan = plan;
   }
-  function loadPlan() {
-    const plan = S.pendingPlan; if (!plan) return;
+  function usePlan(plan) {
     FP.PLAN_KEYS.forEach((k) => {
       const v = plan[k];
       if (k === 'cmds') S.cmds = arr(v).filter((c) => c && c.id && c.cmd);
@@ -1012,7 +1067,12 @@
       else S[k] = v && typeof v === 'object' ? v : {};
       store.set(k, S[k]);
     });
-    S.pendingPlan = null; closeSheet(); render(false); toast('Plan loaded');
+    render(false);
+  }
+  function loadPlan() {
+    const plan = S.pendingPlan; if (!plan) return;
+    const mine = JSON.parse(JSON.stringify(Object.fromEntries(FP.PLAN_KEYS.map((k) => [k, S[k]]))));
+    S.pendingPlan = null; closeSheet(); usePlan(plan); toast('Plan loaded', () => usePlan(mine));
   }
 
   /* ---------- views: farm detail ---------- */
@@ -1169,7 +1229,7 @@
   function saveCoords(f) {
     const at = $('#co-at'); if (!at) return;
     const p = FP.parseCoords(at.value);
-    if (!p) { const err = $('[data-coords-form] [data-err]'); err.hidden = true; void err.offsetWidth; err.hidden = false; at.setAttribute('aria-invalid', 'true'); at.focus(); return; }
+    if (!p) { wrong(at, '[data-err]'); return; }
     S.coords[f.id] = { x: p.x, y: p.y, z: p.z, dim: p.dim || $('#co-dim').value };
     store.set('coords', S.coords); closeSheet(); refreshWhere(f); toast('Coordinates saved');
   }
@@ -1191,15 +1251,15 @@
         <ol class="steps" data-steps>${measureSteps(c)}</ol></div>
       <form data-rate-form style="display:grid;gap:16px" novalidate><div class="field-row">
         <div class="ff"><label for="m-what">Item</label><input id="m-what" autocomplete="off" maxlength="40" placeholder="Iron ingots" value="${esc(r && r.what)}"></div>
-        <div class="ff"><label for="m-n">Per hour</label><input id="m-n" type="number" inputmode="numeric" min="0" value="${r ? r.n : ''}"></div></div>
-        <p class="err" data-err hidden>Type the number the counter shows.</p></form>`,
+        <div class="ff"><label for="m-n">Per hour</label><input id="m-n" inputmode="numeric" autocomplete="off" value="${r ? r.n : ''}"></div></div>
+        <p class="err" data-err hidden>Type the number the counter shows, like 1200.</p></form>`,
       `${r ? '<button type="button" class="btn btn-quiet press" data-action="rate-clear">Remove</button>' : '<button type="button" class="btn btn-quiet press" data-action="sheet-close">Cancel</button>'}<button type="button" class="btn btn-primary press" data-action="rate-save">Save rate</button>`,
       (wrap) => { const sel = $('#m-wool', wrap); sel.addEventListener('change', () => { $('[data-steps]', wrap).innerHTML = measureSteps(sel.value); }); });
   }
   function saveRate(f) {
-    const n = Math.round(Number($('#m-n').value));
-    if (!$('#m-n').value || !Number.isFinite(n) || n < 0) { const err = $('[data-rate-form] [data-err]'); err.hidden = true; void err.offsetWidth; err.hidden = false; $('#m-n').setAttribute('aria-invalid', 'true'); $('#m-n').focus(); return; }
-    S.rates[dkey(f)] = { n, what: $('#m-what').value.trim(), date: today() };
+    const n = FP.readCount($('#m-n').value);
+    if (n === null) { wrong($('#m-n'), '[data-err]'); return; }
+    S.rates[dkey(f)] = { n: Math.round(n), what: $('#m-what').value.trim(), date: today() };
     store.set('rates', S.rates); closeSheet(); refreshDesign(f); toast('Rate saved');
   }
   function refreshDesign(f) { const body = $('[data-design-body]'); if (body) { body.innerHTML = designBody(f); body.firstElementChild.classList.add('swap'); } }
@@ -1216,14 +1276,14 @@
         const t = $('#l-text', wrap);
         t.addEventListener('input', () => {
           const list = FP.parseMaterialList(t.value, FR.normalize); const el = $('[data-found]', wrap);
-          el.textContent = list.length ? `${list.length} items, ${fmt(list.reduce((s, m) => s + m.count, 0))} blocks in all` : (t.value.trim() ? 'No items found. Paste the whole file.' : 'Nothing pasted yet.');
+          el.textContent = list.length ? `${many(list.length, 'item')}, ${fmt(list.reduce((s, m) => s + m.count, 0))} in all` : (t.value.trim() ? 'No items found. Paste the whole file.' : 'Nothing pasted yet.');
           el.classList.toggle('none', !list.length); $('[data-action="list-save"]', wrap).disabled = !list.length;
         });
-      });
+      }, `list ${dkey(f)}`);
   }
   function saveList(f) {
     const list = FP.parseMaterialList(($('#l-text') || {}).value, FR.normalize); if (!list.length) return;
-    S.mats[dkey(f)] = { list, date: today() }; store.set('mats', S.mats); closeSheet(); refreshDesign(f); toast(`${list.length} items from Litematica`);
+    S.mats[dkey(f)] = { list, date: today() }; store.set('mats', S.mats); dropDraft(`list ${dkey(f)}`); closeSheet(); refreshDesign(f); toast(`${many(list.length, 'item')} from Litematica`);
   }
   function worldExtras() {
     const list = S.world ? S.world.builds.filter((b) => !b.farm) : [];
@@ -1341,16 +1401,16 @@
   function modsProgress() {
     const mods = arr(S.mods && S.mods.mods).filter((m) => m && txt(m.id));
     const n = mods.length; const got = mods.filter((m) => S.installed[m.id]).length;
-    return `<div class="gathered"><span class="num">${got} of ${n} installed</span><div class="bar"><i class="b-built" style="width:${n ? got / n * 100 : 0}%"></i></div></div>`;
+    return `<div class="gathered"><span class="num">${got} of ${n} installed</span>${fillBar(got, n)}</div>`;
   }
   function modsView() {
-    if (S.modsError) return `<div class="enter"><div class="page-head"><h2 class="h2">Mods</h2></div><div class="empty"><p><b>Couldn't load mods.json.</b></p><button type="button" class="btn press" data-action="retry">Try again</button></div></div>`;
+    if (S.modsError) return `<div class="enter"><div class="page-head"><h2 class="h2">Mods</h2></div><div class="empty"><p><b>Couldn't load the mods.</b><br>${esc(S.modsError)}</p><button type="button" class="btn press" data-action="retry">Try again</button></div></div>`;
     const M = S.mods;
     const meta = [txt(M.client), txt(M.loader), txt(M.minecraft_version)].filter(Boolean).join(' · ');
     const steps = arr(M.how_to_add).map(txt).filter(Boolean);
     const notes = arr(M.notes).map(txt).filter(Boolean);
     const head = `<div class="page-head"><h2 class="h2">Mods</h2>
-      <p class="muted">${meta ? esc(meta) : 'Client mods'}${txt(M.researched) ? `. Checked ${esc(txt(M.researched))}.` : ''}</p></div>`;
+      <p class="muted">${meta ? esc(meta) : 'Client mods'}${txt(M.researched) ? `. <span class="whole">Checked ${esc(txt(M.researched))}</span>.` : ''}</p></div>`;
     const tools = `<div class="block"><div data-mods-progress>${modsProgress()}</div>${seg('modFilter', [{ value: 'must', label: 'Must-have' }, { value: 'all', label: 'All mods' }, { value: 'hotkeys', label: 'Hotkeys' }], S.modFilter, 'Which mods')}</div>`;
     const howto = (steps.length || notes.length) ? `<div class="howto">
       <button type="button" class="press" data-action="howto" aria-expanded="${S.howto}" aria-controls="howto-panel">How to add mods on ${esc(txt(M.client) || 'your client')}${I.chevD}</button>
@@ -1401,7 +1461,7 @@
       <button type="button" class="icon-btn press" data-action="cmd-edit" data-id="${esc(c.id)}" aria-label="Edit ${esc(c.label || 'command')}">${I.edit}</button>
     </li>`;
   function myCmds(stagger) {
-    if (!S.cmds.length) return `<div class="empty"><p><b>No saved commands yet.</b><br>Save one of the presets below, or add your own.</p><button type="button" class="btn btn-primary press" data-action="cmd-new">${I.plus}New command</button></div>`;
+    if (!S.cmds.length) return `<div class="empty"><p><b>No saved commands yet.</b><br>Save one of the presets below, or add your own with New command.</p></div>`;
     const groups = cmdGroups();
     // No groups yet: the plain list, as before.
     if (groups.length === 1 && !groups[0].name) return `<ul class="cmd-list${stagger ? ' stagger' : ''}">${S.cmds.map(cmdItem).join('')}</ul>`;
@@ -1439,7 +1499,7 @@
     const groupNames = cmdGroups().map((g) => g.name).filter(Boolean);
     openSheet(isNew ? 'New command' : 'Edit command', `<form data-cmd-form style="display:grid;gap:16px" novalidate>
         <div class="ff"><label for="cmd-label">Name</label><input id="cmd-label" name="label" maxlength="60" autocomplete="off" placeholder="Hoglin bot" value="${esc(c && c.label)}"></div>
-        <div class="ff"><label for="cmd-text">Command</label><textarea id="cmd-text" name="cmd" maxlength="256" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="/player Hoglin spawn at 176 64 -208">${esc(c && c.cmd)}</textarea>
+        <div class="ff"><label for="cmd-text">Command</label><textarea id="cmd-text" name="cmd" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="/player Hoglin spawn at 176 64 -208">${esc(c && c.cmd)}</textarea>
           <p class="err" data-cmd-err hidden>Type or paste a command first.</p>
           <button type="button" class="btn press bot-here" data-action="bot-here" hidden>${I.bot}Bot here</button>
           <small>Chat takes up to 256 characters.</small></div>
@@ -1452,26 +1512,29 @@
         const t = $('#cmd-text', wrap); const sync = () => { $('[data-action="bot-here"]', wrap).hidden = !F3C.test(t.value); }; t.addEventListener('input', sync); sync();
         const g = $('#cmd-group', wrap); const syncG = () => { $$('[data-action="cmd-pick-group"]', wrap).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.group === g.value.trim()))); };
         g.addEventListener('input', syncG); syncG();
-      });
+      }, c ? '' : 'cmd');
   }
   function saveCmd(id) {
     const form = $('[data-cmd-form]'); if (!form) return;
-    const t = $('#cmd-text', form); const err = $('[data-cmd-err]', form);
+    const t = $('#cmd-text', form); const err = $('[data-cmd-err]', form); const kept = openSheetEl && openSheetEl.keep;
     let cmd = t.value.trim().replace(/\s*\n\s*/g, ' ');
-    if (!cmd) { err.hidden = true; void err.offsetWidth; err.hidden = false; t.setAttribute('aria-invalid', 'true'); t.focus(); return; }
-    if (!cmd.startsWith('/')) cmd = '/' + cmd;
+    if (cmd && !cmd.startsWith('/')) cmd = '/' + cmd;
+    if (!cmd || cmd.length > 256) {
+      err.textContent = cmd ? `This has ${cmd.length} characters, ${cmd.length - 256} too many for chat.` : 'Type or paste a command first.';
+      wrong(t, '[data-cmd-err]'); return;
+    }
     const label = $('#cmd-label', form).value.trim();
     const group = $('#cmd-group', form).value.trim().replace(/\s+/g, ' ');
     const old = id && cmdById(id);
     if (old) { old.label = label; old.cmd = cmd; old.group = group; }
     else { id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6); S.cmds.unshift({ id, label, cmd, group }); }
     if (S.cmdShut[group]) { delete S.cmdShut[group]; store.set('cmdShut', S.cmdShut); } // show where it landed
-    saveCmds(); closeSheet(); refreshCmds(id); toast(old ? 'Command saved' : 'Command added');
+    saveCmds(); if (kept) dropDraft(kept); closeSheet(); refreshCmds(id); toast(old ? 'Command saved' : 'Command added');
   }
   function deleteCmd(id) {
     const i = S.cmds.findIndex((c) => c.id === id); if (i < 0) return;
     const [gone] = S.cmds.splice(i, 1); saveCmds(); closeSheet(); refreshCmds();
-    toast(`Deleted ${gone.label || 'command'}`, () => { S.cmds.splice(Math.min(i, S.cmds.length), 0, gone); saveCmds(); refreshCmds(gone.id); });
+    toast(`Deleted ${short(gone.label || 'command')}`, () => { S.cmds.splice(Math.min(i, S.cmds.length), 0, gone); saveCmds(); refreshCmds(gone.id); });
   }
 
   /* ---------- routing and render ---------- */
@@ -1535,7 +1598,9 @@
     } else {
       html = `<div class="enter">${listHead(false)}<div data-list>${farmRows(null, nav !== false)}</div>${afkBlock()}${worldExtras()}${planBlock()}</div>${footer()}`;
     }
+    const at = view.contains(document.activeElement) && document.activeElement.getAttribute('href');
     view.innerHTML = html;
+    if (at) { const again = $$('a[href]', view).find((x) => x.getAttribute('href') === at); if (again) again.focus({ preventScroll: true }); }
     refreshProgress();
     renderActionBar(r);
     const f = r.name === 'farm' ? farmById(r.id) : null;
@@ -1577,8 +1642,33 @@
 
   /* ---------- sheets ---------- */
   let openSheetEl = null;
-  function openSheet(title, body, foot, onMount) {
+  const PAGE = ['.skip', '.topbar', '#main', '#actionbar', '.tabbar'];
+  /* the page behind an open sheet takes no Tab */
+  const pageOff = (off) => { PAGE.forEach((q) => { const el = $(q); if (el) el.inert = off; }); document.body.classList.toggle('sheet-open', off); };
+  /* the phone keyboard lies over a sheet's foot: the sheet stands on it instead, and the field in use stays in view.
+     The foot is measured on the wrap, which is where bottom: 0 really lands (iOS shrinks innerHeight, not that). */
+  function liftSheet() {
+    const vv = window.visualViewport; if (!openSheetEl || !vv) return;
+    const { wrap } = openSheetEl; const sheet = $('.sheet', wrap);
+    const gap = Math.round(wrap.getBoundingClientRect().bottom - vv.offsetTop - vv.height);
+    const up = !desktop.matches && vv.scale < 1.05 && gap > 60;
+    sheet.style.bottom = up ? `${gap}px` : ''; sheet.style.maxHeight = up ? `${Math.round(vv.height - 8)}px` : ''; sheet.style.paddingBottom = up ? '0px' : '';
+    fieldInView();
+  }
+  /* the field in use and the line under it that answers what is typed */
+  function fieldInView() {
+    const at = document.activeElement; const part = openSheetEl && openSheetEl.wrap.contains(at) && (at.closest('[data-list-form], [data-rate-form]') || at.closest('.ff')); if (!part) return;
+    const body = $('.sheet-body', openSheetEl.wrap); const p = part.getBoundingClientRect(); const b = body.getBoundingClientRect();
+    if (p.top < b.top) body.scrollTop += p.top - b.top - 8; else if (p.bottom > b.bottom) body.scrollTop += Math.min(p.bottom - b.bottom + 8, p.top - b.top - 8);
+  }
+  if (window.visualViewport) ['resize', 'scroll'].forEach((t) => window.visualViewport.addEventListener(t, liftSheet));
+  /* what was typed into a sheet that starts empty outlives a tap beside it and a reload; Save and Cancel end it */
+  const draftOf = (key) => store.get(`draft:${key}`, null);
+  const dropDraft = (key) => { try { localStorage.removeItem(`farmplan:draft:${key}`); } catch (e) { /* nothing kept then */ } };
+  const fieldsOf = (wrap) => $$('.ff input, .ff textarea', wrap);
+  function openSheet(title, body, foot, onMount, keep) {
     closeSheet(true);
+    const past = $('.toast'); if (past && !$('.undo', past)) past.remove();
     const opener = document.activeElement;
     const wrap = document.createElement('div');
     wrap.className = 'sheet-wrap';
@@ -1589,7 +1679,7 @@
       </section>`;
     document.body.appendChild(wrap);
     document.documentElement.style.overflow = 'hidden';
-    openSheetEl = { wrap, opener };
+    openSheetEl = { wrap, opener, keep }; pageOff(true);
     requestAnimationFrame(() => requestAnimationFrame(() => wrap.setAttribute('data-open', '')));
     const sheet = $('.sheet', wrap); const grab = $('.sheet-grab', wrap);
     let y0 = null, t0 = 0, dy = 0;
@@ -1604,16 +1694,34 @@
     };
     grab.addEventListener('pointerup', end); grab.addEventListener('pointercancel', end);
     if (onMount) onMount(wrap);
-    setTimeout(() => { const first = $('[aria-checked="true"]', wrap) || $('.sheet-body button, .sheet-body a', wrap) || $('button', wrap); if (first) first.focus({ preventScroll: true }); }, 50);
+    const kept = keep && draftOf(keep);
+    if (kept) fieldsOf(wrap).forEach((el) => { if (kept[el.id]) { el.value = kept[el.id]; el.dispatchEvent(new Event('input', { bubbles: true })); } });
+    if (keep) wrap.addEventListener('input', () => {
+      const now = Object.fromEntries(fieldsOf(wrap).map((el) => [el.id, el.value]));
+      if (Object.values(now).some((v) => v.trim())) store.set(`draft:${keep}`, now); else dropDraft(keep);
+    });
+    wrap.addEventListener('focusin', (e) => {
+      /* a filled number or place is typed over, not added to */
+      if (e.target.matches('#co-at, #afk-at, #afk-sim, #m-n')) { const el = e.target; el.select(); el.addEventListener('click', () => el.select(), { once: true }); }
+      liftSheet();
+    });
+    setTimeout(() => { if (wrap.contains(document.activeElement)) return; const first = (desktop.matches && fieldsOf(wrap)[0]) || $('[aria-checked="true"]', wrap) || $('.sheet-body button, .sheet-body a', wrap) || $('button', wrap); if (first) first.focus({ preventScroll: true }); }, 50);
   }
   function closeSheet(instant) {
     if (!openSheetEl) return;
-    const { wrap, opener } = openSheetEl; openSheetEl = null;
+    const { wrap, opener } = openSheetEl; openSheetEl = null; pageOff(false);
     document.documentElement.style.overflow = '';
     const done = () => wrap.remove();
     if (instant) done();
     else { wrap.removeAttribute('data-open'); const sh = $('.sheet', wrap); sh.addEventListener('transitionend', done, { once: true }); setTimeout(done, 450); }
-    if (opener && document.body.contains(opener)) opener.focus({ preventScroll: true });
+    /* back to the button it came from, also when saving has drawn that part of the page anew */
+    const back = () => {
+      if (!opener || opener === document.body) return;
+      const to = opener.isConnected ? opener : $$(`[data-action="${opener.dataset.action}"]`).find((x) => x.dataset.id === opener.dataset.id && x.getClientRects().length);
+      if (to) to.focus({ preventScroll: true });
+    };
+    back(); setTimeout(() => { if (document.activeElement === document.body) back(); }, 0);
+    if (S.stale) { S.stale = false; setTimeout(() => render(false), 0); }
   }
   function statusSheet(f) {
     const s = statusOf(f.id);
@@ -1638,19 +1746,40 @@
     document.body.appendChild(t);
     toastTimer = setTimeout(() => { t.classList.add('leaving'); t.addEventListener('transitionend', () => t.remove(), { once: true }); setTimeout(() => t.remove(), 400); }, undo ? 5000 : 2600);
   }
+  /* true when it is on the clipboard; a browser that says no gets the text to copy by hand, never "Copied" */
   async function copy(text, n, msg) {
-    try { await navigator.clipboard.writeText(text); }
+    let ok = false;
+    try { await navigator.clipboard.writeText(text); ok = true; }
     catch (e) {
+      const was = document.activeElement;
       const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
-      document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (e2) { /* nothing more to try */ } ta.remove();
+      document.body.appendChild(ta); ta.select(); try { ok = document.execCommand('copy'); } catch (e2) { /* nothing more to try */ } ta.remove();
+      if (was && was !== document.body) was.focus({ preventScroll: true });
     }
-    toast(msg || `Copied ${n} item${n === 1 ? '' : 's'}`);
+    if (ok) toast(msg || `Copied ${many(n, 'item')}`);
+    else openSheet('Copy it by hand', `<div class="ff"><label for="by-hand">Your browser did not let the page copy</label><textarea id="by-hand" readonly spellcheck="false">${esc(text)}</textarea></div>`, '<button type="button" class="btn press" data-action="sheet-close" style="grid-column:1 / -1">Done</button>', (wrap) => { const t = $('#by-hand', wrap); t.addEventListener('focus', () => t.select()); setTimeout(() => t.focus({ preventScroll: true }), 40); });
+    return ok;
   }
 
   /* ---------- status change ---------- */
+  /* Undo belongs to the farm it was made on: he may be on another page by then */
+  const onPage = (f) => { const r = parse(); return r.name === 'farm' && r.id === f.id; };
+  /* takes back one entry of a stored list of the plan */
+  const putBack = (key, id) => { const was = S[key][id]; return () => { if (was === undefined) delete S[key][id]; else S[key][id] = was; store.set(key, S[key]); render(false); }; };
   function setStatus(f, v) {
-    if (v) S.status[f.id] = v; else delete S.status[f.id];
+    const was = S.status[f.id]; const before = statusOf(f.id);
+    const scan = worldOf(f.id) && valid(worldOf(f.id).status);
+    if (v || scan) S.status[f.id] = v || 'none'; else delete S.status[f.id];
     store.set('status', S.status);
+    paintStatus(f, v);
+    if (v === before) return;
+    toast(`${short(txt(f.name) || f.id)}: ${v ? statusLabel(v) : 'status cleared'}`, () => {
+      if (was === undefined) delete S.status[f.id]; else S.status[f.id] = was;
+      store.set('status', S.status);
+      if (onPage(f)) paintStatus(f, statusOf(f.id)); else render(false);
+    });
+  }
+  function paintStatus(f, v) {
     refreshProgress(); refreshList(false);
     const pill = $('[data-status-pill]'); if (pill) pill.innerHTML = statusPill(f.id);
     const segEl = $('[data-seg="status"]');
@@ -1663,10 +1792,20 @@
     const w = $('[data-where]'); if (w) w.innerHTML = whereBlock(f);
     const fm = $('[data-farm-mats]'); if (fm) fm.innerHTML = farmMaterials(f);
     refreshNext(); refreshSide();
-    toast(v ? `${txt(f.name) || f.id}: ${statusLabel(v)}` : `${txt(f.name) || f.id}: status cleared`);
   }
 
   /* ---------- events ---------- */
+  /* One tap: the second half of a double tap lands where the first one was, on whatever has come up there since (the next
+     farm, the tab bar under a sheet that has gone), and ticks and unticks. The same spot within half a second is one tap.
+     A click without a place (Enter, Space) and the one a label passes on to its box always count. */
+  let lastTap = null;
+  document.addEventListener('click', (e) => {
+    if (!e.detail || e.target.matches('label input')) return;
+    if (lastTap && e.timeStamp - lastTap.t < 500 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 24) { e.preventDefault(); e.stopPropagation(); return; }
+    lastTap = { x: e.clientX, y: e.clientY, t: e.timeStamp };
+  }, true);
+  /* a sheet on its way out has done its work */
+  const goneSheet = (el) => { const w = el.closest('.sheet-wrap'); return !!w && !(openSheetEl && openSheetEl.wrap === w); };
   document.addEventListener('click', (e) => {
     const segBtn = e.target.closest('[data-seg] > button');
     if (segBtn) {
@@ -1683,7 +1822,7 @@
       return;
     }
     const a = e.target.closest('[data-action]');
-    if (!a) return;
+    if (!a || goneSheet(a)) return;
     const act = a.dataset.action; const r = parse(); const f = r.name === 'farm' ? farmById(r.id) : null;
     if (act === 'back') { if (S.navCount > 0) history.back(); else location.hash = '#/'; }
     else if (act === 'play') {
@@ -1693,10 +1832,10 @@
     }
     else if (act === 'filter-open') filterSheet();
     else if (act === 'status-open' && f) statusSheet(f);
-    else if (act === 'sheet-close') closeSheet();
+    else if (act === 'sheet-close') { if (openSheetEl && openSheetEl.keep && a.closest('.sheet-foot')) dropDraft(openSheetEl.keep); closeSheet(); }
     else if (act === 'set-status' && f) {
       $$('.opt', a.closest('.opt-list') || document).forEach((o) => o.setAttribute('aria-checked', String(o === a)));
-      setStatus(f, a.dataset.value); setTimeout(() => closeSheet(), 160);
+      const own = openSheetEl; setStatus(f, a.dataset.value); setTimeout(() => { if (openSheetEl === own) closeSheet(); }, 160);
     }
     else if (act === 'f-dim' || act === 'f-st') {
       if (act === 'f-dim') S.dim = a.dataset.value; else S.st = a.dataset.value;
@@ -1717,8 +1856,7 @@
     else if (act === 'copy-cmd') { copy(a.dataset.cmd, 1, a.dataset.msg || 'Command copied'); }
     else if (act === 'cmd-copy') {
       const c = cmdById(a.dataset.id); if (!c) return;
-      copy(c.cmd, 1, c.label ? `Copied: ${c.label}` : 'Command copied');
-      a.classList.add('copied'); clearTimeout(a._t); a._t = setTimeout(() => a.classList.remove('copied'), 1400);
+      copy(c.cmd, 1, c.label ? `Copied: ${short(c.label)}` : 'Command copied').then((ok) => { if (!ok) return; a.classList.add('copied'); clearTimeout(a._t); a._t = setTimeout(() => a.classList.remove('copied'), 1400); });
     }
     else if (act === 'cmd-new') cmdSheet(null);
     else if (act === 'cmd-edit') { const c = cmdById(a.dataset.id); if (c) cmdSheet(c); }
@@ -1740,28 +1878,30 @@
     }
     else if (act === 'copy-all') { const { res } = shoppingData(); copy(`Farm Plan materials (${S.depthMats})\n` + listText(res), res.items.length); }
     else if (act === 'reset-got') {
-      const prefix = `all|${S.depthMats}|`; Object.keys(S.got).forEach((k) => { if (k.startsWith(prefix)) delete S.got[k]; });
-      store.set('got', S.got); $$('[data-got]').forEach((c) => { c.checked = false; }); updateGathered(); toast('All unticked');
+      const prefix = `all|${S.depthMats}|`; const gone = Object.keys(S.got).filter((k) => k.startsWith(prefix)); if (!gone.length) return;
+      gone.forEach((k) => { delete S.got[k]; });
+      store.set('got', S.got); $$('[data-got]').forEach((c) => { c.checked = false; }); updateGathered();
+      toast('All unticked', () => { gone.forEach((k) => { S.got[k] = true; }); store.set('got', S.got); render(false); });
     }
     else if (act === 'howto') {
       S.howto = !S.howto; a.setAttribute('aria-expanded', String(S.howto));
       const p = $('#howto-panel'); p.toggleAttribute('data-open', S.howto); p.toggleAttribute('inert', !S.howto);
     }
-    else if (act === 'retry') { boot(); }
-    else if (act === 'not-now') { S.notNow.push(a.dataset.id); store.set('notNow', S.notNow); refreshNext(); }
+    else if (act === 'retry') { a.disabled = true; a.textContent = 'Loading…'; boot(); }
+    else if (act === 'not-now') { const id = a.dataset.id; S.notNow.push(id); store.set('notNow', S.notNow); refreshNext(); toast(`Not now: ${short(txt((farmById(id) || {}).name) || id)}`, () => { S.notNow = S.notNow.filter((x) => x !== id); store.set('notNow', S.notNow); refreshNext(); }); }
     else if (act === 'next-reset') { S.notNow = []; store.set('notNow', S.notNow); refreshNext(); }
     else if (act === 'afk-open') afkSheet();
     else if (act === 'afk-save') saveAfk();
-    else if (act === 'afk-clear') { S.afk = null; store.set('afk', null); closeSheet(); refreshSide(); toast('AFK spot cleared'); }
+    else if (act === 'afk-clear') { const was = S.afk; S.afk = null; store.set('afk', null); closeSheet(); refreshSide(); toast('AFK spot cleared', () => { S.afk = was; store.set('afk', was); refreshSide(); }); }
     else if (act === 'coords-open' && f) coordsSheet(f);
     else if (act === 'coords-save' && f) saveCoords(f);
-    else if (act === 'coords-clear' && f) { delete S.coords[f.id]; store.set('coords', S.coords); closeSheet(); refreshWhere(f); toast('Coordinates removed'); }
+    else if (act === 'coords-clear' && f) { const undo = putBack('coords', f.id); delete S.coords[f.id]; store.set('coords', S.coords); closeSheet(); refreshWhere(f); toast('Coordinates removed', undo); }
     else if (act === 'measure-open' && f) measureSheet(f);
     else if (act === 'rate-save' && f) saveRate(f);
-    else if (act === 'rate-clear' && f) { delete S.rates[dkey(f)]; store.set('rates', S.rates); closeSheet(); refreshDesign(f); toast('Measured rate removed'); }
+    else if (act === 'rate-clear' && f) { const undo = putBack('rates', dkey(f)); delete S.rates[dkey(f)]; store.set('rates', S.rates); closeSheet(); refreshDesign(f); toast('Measured rate removed', undo); }
     else if (act === 'list-open' && f) listSheet(f);
     else if (act === 'list-save' && f) saveList(f);
-    else if (act === 'list-reset' && f) { delete S.mats[dkey(f)]; store.set('mats', S.mats); closeSheet(); refreshDesign(f); toast('Back to the video counts'); }
+    else if (act === 'list-reset' && f) { const undo = putBack('mats', dkey(f)); delete S.mats[dkey(f)]; store.set('mats', S.mats); dropDraft(`list ${dkey(f)}`); closeSheet(); refreshDesign(f); toast('Back to the video counts', undo); }
     else if (act === 'plan-copy') copyPlan();
     else if (act === 'plan-load') loadPlan();
   });
@@ -1770,7 +1910,7 @@
     $$('[data-mat-block]').forEach((block) => {
       const boxes = $$('[data-got]', block); const got = boxes.filter((b) => b.checked).length;
       const line = block.parentElement.querySelector('[data-gathered]') || $('[data-gathered]');
-      if (line) line.innerHTML = `<span class="num">${got} of ${boxes.length} gathered</span><div class="bar"><i class="b-built" style="width:${boxes.length ? got / boxes.length * 100 : 0}%"></i></div>`;
+      if (line) redraw(line, `<span class="num">${got} of ${boxes.length} gathered</span>${fillBar(got, boxes.length)}`);
     });
   }
   document.addEventListener('change', (e) => {
@@ -1780,10 +1920,11 @@
     if (m) {
       if (m.checked) S.installed[m.dataset.installed] = true; else delete S.installed[m.dataset.installed];
       store.set('installed', S.installed);
-      const p = $('[data-mods-progress]'); if (p) p.innerHTML = modsProgress();
+      const p = $('[data-mods-progress]'); if (p) redraw(p, modsProgress());
     }
   });
   document.addEventListener('submit', (e) => {
+    if (goneSheet(e.target)) { e.preventDefault(); return; }
     if (e.target.matches('[data-cmd-form]')) { e.preventDefault(); const b = $('[data-action="cmd-save"]'); saveCmd(b && b.dataset.id); return; }
     if (!e.target.closest('.sheet')) return;
     e.preventDefault();
@@ -1794,6 +1935,16 @@
   });
   document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && e.target.matches('#cmd-text')) { e.preventDefault(); e.target.form.requestSubmit(); } });
   document.addEventListener('input', (e) => { if (e.target.matches('[data-search]')) { S.q = e.target.value; refreshList(); } });
+  /* the list is filtered already: Search on the phone's keyboard puts the keyboard away */
+  document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing && !desktop.matches && e.target.matches('[data-search]')) e.target.blur(); });
+  /* the plan was changed in another tab: take it over, or this tab writes its old copy back */
+  window.addEventListener('storage', (e) => {
+    const k = String(e.key || '').replace(/^farmplan:/, '');
+    if (k === e.key || !(k in EMPTY)) return;
+    S[k] = store.get(k, EMPTY[k]) || structuredClone(EMPTY[k]);
+    if (openSheetEl) S.stale = true;
+    else if (S.loaded && !$('iframe', view) && !document.activeElement.matches('input')) render(false);
+  });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && openSheetEl) { e.preventDefault(); closeSheet(); } });
   window.addEventListener('hashchange', () => {
     if (!desktop.matches && S.prevRoute === 'farms') S.listScroll = window.scrollY;
@@ -1803,15 +1954,16 @@
 
   /* ---------- boot ---------- */
   async function getJson(url) {
-    const res = await fetch(url, { cache: 'no-cache' });
+    const res = await fetch(url, { cache: 'no-cache', signal: AbortSignal.timeout ? AbortSignal.timeout(20000) : undefined });
     if (!res.ok) throw new Error(`${url} answered ${res.status}`);
     return res.json();
   }
+  const whyNot = (e) => (navigator.onLine === false || (e && (e.name === 'TypeError' || e.name === 'TimeoutError')) ? 'No connection. Check it and try again.' : 'The site did not answer. Try again in a moment.');
   async function boot() {
-    S.error = null; S.modsError = null;
+    S.error = null; S.modsError = null; S.worldError = false;
     const slow = setTimeout(() => { if (!S.loaded) view.innerHTML = skeleton(); }, 250);
-    const worldP = getJson('world.json').then((w) => { S.world = w && Array.isArray(w.builds) ? w : null; }).catch(() => { S.world = null; });
-    const modsP = getJson('mods.json').then((m) => { S.mods = m && typeof m === 'object' ? m : { mods: [] }; }).catch(() => { S.modsError = true; });
+    const worldP = getJson('world.json').then((w) => { S.world = w && Array.isArray(w.builds) ? w : null; }).catch((e) => { S.world = null; S.worldError = !!e; });
+    const modsP = getJson('mods.json').then((m) => { S.mods = m && typeof m === 'object' ? m : { mods: [] }; }).catch((e) => { S.modsError = whyNot(e); });
     try {
       const data = await getJson('farms.json');
       S.meta = { researched: data.researched, minecraft_version: data.minecraft_version };
@@ -1820,7 +1972,7 @@
       await worldP;
       S.loaded = true;
     } catch (e) {
-      S.error = e && e.message ? e.message : 'Unknown error';
+      console.error(e); S.error = whyNot(e);
     }
     clearTimeout(slow);
     render(true);

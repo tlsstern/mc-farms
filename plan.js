@@ -10,7 +10,8 @@
   const F3C = new RegExp(`/execute in (\\S+) run tp @s ${NUM} ${NUM} ${NUM}`);
   /* F3+C output, "x y z", "x, y, z" or "X: 1 Y: 2 Z: 3". Returns { x, y, z, dim? } in whole blocks, or null. */
   function parseCoords(text) {
-    const s = String(text == null ? '' : text).trim();
+    /* a real minus sign, as notes and web pages write it, is a minus too */
+    const s = String(text == null ? '' : text).trim().replace(/(^|[\s,:=(])[−–](?=\d)/g, '$1-');
     if (!s) return null;
     const m = s.match(F3C);
     if (m) {
@@ -91,10 +92,26 @@
     return producers.filter((p) => (PRODUCES[p.id] || []).some((pat) => matches(pat, itemId))).map((p) => p.name);
   }
 
+  /* ---------- counts ----------
+     1200, 1,200, 1'200, 1 200 and 1.200 are the same count; 12.5 and 12,5 keep their half. What the
+     counter prints behind it ("/h", "per hour") may stay. Anything else is null, never a guess. */
+  const GROUPED = "\\d{1,3}(?:[,.'’\\s]\\d{3})+";
+  const COUNT = `(${GROUPED}|\\d+)`;
+  function readCount(text) {
+    const s = String(text == null ? '' : text).trim().replace(/\s*(?:\/\s*h(?:our)?|per hour|an hour)$/i, '');
+    if (new RegExp(`^(?:${GROUPED}|\\d+)$`).test(s)) return Number(s.replace(/\D/g, ''));
+    return /^\d+[.,]\d{1,2}$/.test(s) ? Number(s.replace(',', '.')) : null;
+  }
+
   /* ---------- Litematica's material list ----------
      "Write to file" writes an ASCII table (| Item | Total | Missing | Available |), the CSV option
      writes "Item","Total",…. Also takes "64 x Hopper" and "Hopper: 64" lines. normalize turns a
      name into an item id (FarmRecipes.normalize). */
+  const TIMES = new RegExp(`^${COUNT}\\s*[x×]\\s+(.+?)(\\s*\\(.*\\))?$`, 'i');
+  const COLON = new RegExp(`^(.+?)\\s*[:=]\\s*${COUNT}(?![\\d]|[,.'’]\\d)`);
+  /* A comma ends a CSV field: in "Hopper,66,0,66" the total is 66. Only a lone "Stone, 1,200" is one number. */
+  const CSV = new RegExp(`^(?:"([^"]+)"|((?:minecraft:)?[^",:=]+?))\\s*,\\s*(?:"([^"]*)"|(\\d+)(?=\\s*(?:,|$)))`);
+  const LONE = /^((?:minecraft:)?[^",:=]+?)\s*,\s+(\d{1,3}(?:,\d{3})+)$/;
   function itemIdOf(name, normalize) {
     let s = String(name).trim().toLowerCase().replace(/['’]/g, ' ').replace(/\s+/g, ' ');
     const block = s.match(/^block of (.+)$/);
@@ -105,8 +122,8 @@
   function parseMaterialList(text, normalize) {
     const out = new Map();
     const put = (name, n) => {
-      const c = Math.round(Number(String(n).replace(/[,\s]/g, '')));
-      if (!name || !Number.isFinite(c) || c <= 0) return;
+      const c = Math.round(readCount(n) || 0);
+      if (!name || c <= 0) return;
       const id = itemIdOf(name, normalize);
       if (!id || /^(item|total|items?)$/.test(id)) return;
       out.set(id, (out.get(id) || 0) + c);
@@ -115,12 +132,12 @@
       const l = line.trim();
       if (!l || /^[+\-=|\s]+$/.test(l)) return;
       if (l.startsWith('|')) { const c = l.split('|').map((x) => x.trim()); put(c[1], c[2]); return; }
-      const csv = l.match(/^"?([^",]+)"?\s*,\s*"?([\d,]+)"?/);
-      if (csv) { put(csv[1], csv[2]); return; }
-      const times = l.match(/^([\d,]+)\s*[x×]\s+(.+?)(\s*\(.*\))?$/i);
+      const times = l.match(TIMES);
       if (times) { put(times[2], times[1]); return; }
-      const colon = l.match(/^(.+?)\s*[:=]\s*([\d,]+)\b/);
-      if (colon) put(colon[1], colon[2]);
+      const colon = l.match(COLON);
+      if (colon) { put(colon[1], colon[2]); return; }
+      const csv = l.match(LONE) || l.match(CSV);
+      if (csv) put(csv.length === 3 ? csv[1] : csv[1] || csv[2], csv.length === 3 ? csv[2] : csv[3] === undefined ? csv[4] : csv[3]);
     });
     return [...out].map(([item, count]) => ({ item, count })).sort((a, b) => b.count - a.count);
   }
@@ -203,7 +220,7 @@
     } catch (e) { return null; }
   }
 
-  const api = { parseCoords, otherSide, afkCheck, MOB_FARMS, PRODUCES, suppliersOf, parseMaterialList, itemIdOf, ORDER, nextFarm, PLAN_KEYS, packPlan, unpackPlan, cleanPlan };
+  const api = { parseCoords, otherSide, afkCheck, MOB_FARMS, PRODUCES, suppliersOf, readCount, parseMaterialList, itemIdOf, ORDER, nextFarm, PLAN_KEYS, packPlan, unpackPlan, cleanPlan };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.FarmPlan = api;
 })(typeof window !== 'undefined' ? window : globalThis);
