@@ -604,6 +604,20 @@
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
   }
+
+  /* Corners: boxes are squircles (radius x1.6 where the browser draws one), pills and circles stay round. A new box joins the list. */
+  @supports (corner-shape: squircle) {
+    :root { --r:9.6px; }
+    :where(.tag, .empty, .farm-row, .thumb, .world-card, .next-card, .next-main, .video, .note, .schem, .check-row, .howto, .howto > button,
+      .hk, .mod-video, .guide-toggle, .cmd, .mycmd, .mycmd-copy, .cmd-group-head, .tip, .opt, .col-b, .field input, .ff input, .ff textarea,
+      .ff select, .skeleton, .skip, .toast .undo, .sheet, kbd) { corner-shape:squircle; }
+    .skip, .toast .undo { border-radius:12.8px; }
+    .skeleton { border-radius:16px; }
+    kbd { border-radius:11.2px; }
+    .sheet { border-radius:25.6px 25.6px 0 0; }
+    @media (max-width: 899px) { body.sheet-open .toast { corner-shape:squircle; border-radius:19.2px; } }
+    @media (min-width: 900px) { .sheet-wrap .sheet { border-radius:25.6px; } }
+  }
 </style>
 </head>
 <body>
