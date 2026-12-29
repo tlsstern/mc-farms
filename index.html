@@ -20,7 +20,6 @@
     --accent:#3d7a1a; --accent-fg:#ffffff; --accent-soft:#e0ead0; --accent-ink:#2e6311;
     --on-toast:#a9de6e; --danger:#b3392b; --danger-soft:#f6e1da; --warn-soft:#f3e7c8; --warn-ink:#765607;
     --over:#4f8f2a; --nether:#b53a2c; --end:#7b66b3;
-    --sk-base:#e6dfd1; --sk-hi:rgba(255,255,255,.6);
     --font: "Schibsted Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
     --pixel: "Silkscreen", "Schibsted Grotesk", system-ui, sans-serif;
     --mono: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
@@ -38,7 +37,6 @@
       --accent:#8fcf4a; --accent-fg:#14210a; --accent-soft:#263619; --accent-ink:#a9de6e;
       --on-toast:#2e6311; --danger:#ec7a6a; --danger-soft:#3a201b; --warn-soft:#382f18; --warn-ink:#e6c46a;
       --over:#8fcf4a; --nether:#ec7a6a; --end:#b8a4ec;
-      --sk-base:#24221e; --sk-hi:rgba(255,240,210,.06);
     }
   }
   @media (prefers-reduced-motion: reduce) { :root { --dur-press:0ms; --dur:1ms; --dur-sheet:1ms; } }
@@ -73,6 +71,9 @@
   .press:active { transform: scale(.97); }
   @keyframes view-in { from { opacity:0; transform: translateY(6px); } }
   .enter { animation: view-in var(--dur) var(--ease-out) backwards; }
+  /* The title already stood there while the data loaded (waiting()): only what lands under it comes in. */
+  .landed > .enter, .landed > .split > .rail { animation:none; }
+  :where(.landed > .enter > :not(.list-head, .page-head, aside), .landed > .split > .rail > [data-list]) { animation: view-in var(--dur) var(--ease-out) backwards; }
   @keyframes item-in { from { opacity:0; transform: translateY(4px); } }
   .stagger > * { animation: item-in var(--dur) var(--ease-out) backwards; animation-delay: calc(min(var(--i, 0), 6) * 30ms); }
   @keyframes fade-in { from { opacity:0; } }
@@ -189,11 +190,6 @@
 
   .empty { padding:32px 20px; background:var(--surface); border-radius:var(--r); text-align:center; color:var(--muted); display:grid; gap:12px; justify-items:center; }
   .empty b { color:var(--fg); }
-
-  .skeleton { position:relative; overflow:hidden; background:var(--sk-base); border-radius:10px; }
-  .skeleton::after { content:""; position:absolute; inset:0; transform:translateX(-100%); background:linear-gradient(90deg, transparent, var(--sk-hi), transparent); animation: shimmer 1.4s var(--ease-move) infinite; }
-  @keyframes shimmer { to { transform:translateX(100%); } }
-  @media (prefers-reduced-motion: reduce) { .skeleton::after { animation:none; } }
 
   /* ---------- farm list ---------- */
   .list-head { padding:24px 0 16px; display:grid; gap:14px; }
@@ -610,9 +606,8 @@
     :root { --r:9.6px; }
     :where(.tag, .empty, .farm-row, .thumb, .world-card, .next-card, .next-main, .video, .note, .schem, .check-row, .howto, .howto > button,
       .hk, .mod-video, .guide-toggle, .cmd, .mycmd, .mycmd-copy, .cmd-group-head, .tip, .opt, .col-b, .field input, .ff input, .ff textarea,
-      .ff select, .skeleton, .skip, .toast .undo, .sheet, kbd) { corner-shape:squircle; }
+      .ff select, .skip, .toast .undo, .sheet, kbd) { corner-shape:squircle; }
     .skip, .toast .undo { border-radius:12.8px; }
-    .skeleton { border-radius:16px; }
     kbd { border-radius:11.2px; }
     .sheet { border-radius:25.6px 25.6px 0 0; }
     @media (max-width: 899px) { body.sheet-open .toast { corner-shape:squircle; border-radius:19.2px; } }
@@ -1574,8 +1569,17 @@
     const parts = [txt(S.meta.researched) && `Data researched on ${esc(txt(S.meta.researched))}`, txt(S.meta.minecraft_version) && `for ${esc(txt(S.meta.minecraft_version))}`].filter(Boolean);
     return parts.length ? `<footer class="foot">${parts.join(', ')}. Rates, materials and versions are the creators' own; try a big build in a creative copy first.</footer>` : '';
   }
-  function skeleton() {
-    return `<div style="padding-top:24px;display:grid;gap:14px" aria-busy="true"><div class="skeleton" style="height:34px;width:40%"></div><div class="skeleton" style="height:44px"></div>${Array.from({ length: 7 }, () => '<div class="skeleton" style="height:56px"></div>').join('')}</div>`;
+  /** A page before its data: its own title where it will stand, the rest blank. A farm's name is not known yet. */
+  function waiting(r) {
+    const title = (cls, words) => `<div class="${cls}"><h2 class="h2">${words}</h2></div>`;
+    const list = title('list-head', 'Farms');
+    let html;
+    if (r.name === 'mods' || r.name === 'materials') {
+      const head = title('page-head', r.name === 'mods' ? 'Mods' : 'Materials');
+      html = desktop.matches ? `<div class="two-col"><aside>${head}</aside></div>` : head;
+    } else if (desktop.matches) html = `<div class="split"><aside class="rail">${list}</aside></div>`;
+    else html = r.name === 'farm' ? '' : list;
+    return `<div aria-busy="true">${html}</div>`;
   }
 
   const view = $('#view');
@@ -1592,14 +1596,14 @@
     let html = '';
     if (S.error) {
       html = `<div class="empty enter" style="margin-top:24px"><p><b>Couldn't load the farm list.</b><br>${esc(S.error)}</p><button type="button" class="btn btn-primary press" data-action="retry">Try again</button></div>`;
-    } else if (!S.loaded) {
-      html = '';
+    } else if (r.name === 'mods' ? !S.mods && !S.modsError : r.name !== 'commands' && !S.loaded) {
+      html = waiting(r);
     } else if (r.name === 'materials') {
       html = materialsView() + footer();
     } else if (r.name === 'commands') {
       html = commandsView(nav) + footer();
     } else if (r.name === 'mods') {
-      html = (S.mods || S.modsError ? modsView() : skeleton()) + footer();
+      html = modsView() + footer();
     } else if (r.name === 'farm' && !farmById(r.id)) {
       html = notFound('That farm');
     } else if (desk) {
@@ -1613,6 +1617,7 @@
       html = `<div class="enter">${listHead(false)}<div data-list>${farmRows(null, nav !== false)}</div>${afkBlock()}${worldExtras()}${planBlock()}</div>${footer()}`;
     }
     const at = view.contains(document.activeElement) && document.activeElement.getAttribute('href');
+    view.classList.toggle('landed', !!$('[aria-busy]', view));
     view.innerHTML = html;
     if (at) { const again = $$('a[href]', view).find((x) => x.getAttribute('href') === at); if (again) again.focus({ preventScroll: true }); }
     refreshProgress();
@@ -1640,7 +1645,7 @@
 
   function renderActionBar(r) {
     const bar = $('#actionbar');
-    if (r.name === 'commands' && S.loaded && !desktop.matches) {
+    if (r.name === 'commands' && !desktop.matches) {
       bar.innerHTML = `<button type="button" class="btn btn-primary press" data-action="cmd-new" style="grid-column:1 / -1">${I.plus}New command</button>`;
       bar.hidden = false; document.body.classList.add('has-bar'); return;
     }
@@ -1975,7 +1980,7 @@
   const whyNot = (e) => (navigator.onLine === false || (e && (e.name === 'TypeError' || e.name === 'TimeoutError')) ? 'No connection. Check it and try again.' : 'The site did not answer. Try again in a moment.');
   async function boot() {
     S.error = null; S.modsError = null; S.worldError = false;
-    const slow = setTimeout(() => { if (!S.loaded) view.innerHTML = skeleton(); }, 250);
+    render(false);
     const worldP = getJson('world.json').then((w) => { S.world = w && Array.isArray(w.builds) ? w : null; }).catch((e) => { S.world = null; S.worldError = !!e; });
     const modsP = getJson('mods.json').then((m) => { S.mods = m && typeof m === 'object' ? m : { mods: [] }; }).catch((e) => { S.modsError = whyNot(e); });
     try {
@@ -1988,12 +1993,12 @@
     } catch (e) {
       console.error(e); S.error = whyNot(e);
     }
-    clearTimeout(slow);
-    render(true);
+    /* Commands stood without the data: only the foot is missing. */
+    if (S.loaded && parse().name === 'commands') { S.prevRoute = 'commands'; view.insertAdjacentHTML('beforeend', footer()); refreshProgress(); } else render(true);
     if (S.planCode && S.loaded) { const c = S.planCode; S.planCode = null; offerPlan(c); }
     await modsP;
     const r = parse();
-    if (r.name === 'mods') render(true);
+    if (r.name === 'mods' && $('[aria-busy]', view)) render(true);
     else if (r.name === 'farm' && S.mods) { const f = farmById(r.id); const c = $('.col-c'); if (f && c && !$('.mods-line', c)) c.insertAdjacentHTML('beforeend', usefulMods(f)); }
   }
   requestAnimationFrame(() => requestAnimationFrame(() => $$('[data-nav]').forEach((n) => n.classList.add('ready'))));
