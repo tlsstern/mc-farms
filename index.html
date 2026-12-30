@@ -8,10 +8,16 @@
 <meta name="theme-color" content="#f3efe6" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#121110" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath fill='%238a5a35' d='M0 0h8v8H0z'/%3E%3Cpath fill='%236b4426' d='M1 4h1v1H1zM5 3h1v1H5zM3 6h1v1H3zM6 6h1v1H6z'/%3E%3Cpath fill='%23a8743f' d='M2 5h1v1H2zM6 4h1v1H6zM4 7h1v1H4z'/%3E%3Cpath fill='%237fbf3f' d='M0 0h8v2H0zM0 2h1v1H0zM2 2h2v1H2zM5 2h1v1H5zM7 2h1v2H7zM3 3h1v1H3z'/%3E%3Cpath fill='%2399d65a' d='M1 0h1v1H1zM4 0h2v1H4zM6 1h1v1H6zM2 1h1v1H2z'/%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..800&family=Silkscreen&display=swap">
+<link rel="preload" href="fonts/schibsted-grotesk-v7.woff2" as="font" type="font/woff2" crossorigin>
+<script>
+  /* The data is asked for with the page, not after its script. The copy from the last visit comes at once; boot() asks for a newer one behind it. */
+  window.early = {};
+  for (const n of ['farms.json', 'world.json', 'mods.json']) (window.early[n] = fetch(n, { cache: 'force-cache' })).catch(() => {});
+</script>
 <style>
+  /* Both fonts are open (OFL) and lie beside this file: from Google's server they cost two more connections before the first paint. */
+  @font-face { font-family:"Schibsted Grotesk"; font-weight:400 800; font-display:swap; src:url(fonts/schibsted-grotesk-v7.woff2) format("woff2"); }
+  @font-face { font-family:"Silkscreen"; font-display:swap; src:url(fonts/silkscreen-v6.woff2) format("woff2"); }
   /* ---------- Tokens ---------- */
   :root {
     color-scheme: light dark;
@@ -1961,9 +1967,13 @@
     const k = String(e.key || '').replace(/^farmplan:/, '');
     if (k === e.key || !(k in EMPTY)) return;
     S[k] = store.get(k, EMPTY[k]) || structuredClone(EMPTY[k]);
+    redrawQuietly();
+  });
+  /** Drawn again without taking a sheet, a playing video or a field he types in away. */
+  function redrawQuietly() {
     if (openSheetEl) S.stale = true;
     else if (S.loaded && !$('iframe', view) && !document.activeElement.matches('input')) render(false);
-  });
+  }
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && openSheetEl) { e.preventDefault(); closeSheet(); } });
   window.addEventListener('hashchange', () => {
     if (!desktop.matches && S.prevRoute === 'farms') S.listScroll = window.scrollY;
@@ -1972,22 +1982,35 @@
   desktop.addEventListener('change', () => { closeSheet(true); render(false); });
 
   /* ---------- boot ---------- */
+  const HELD = 600e3; /* GitHub Pages lets a copy count as new for ten minutes */
+  const old = []; /* what the last visit's copy answered: [file, its text] */
   async function getJson(url) {
-    const res = await fetch(url, { cache: 'no-cache', signal: AbortSignal.timeout ? AbortSignal.timeout(20000) : undefined });
+    const early = window.early[url];
+    delete window.early[url];
+    const res = await (early || fetch(url, { cache: 'no-cache', signal: AbortSignal.timeout ? AbortSignal.timeout(20000) : undefined }));
     if (!res.ok) throw new Error(`${url} answered ${res.status}`);
-    return res.json();
+    const text = await res.text();
+    if (early && !(Date.now() - Date.parse(res.headers.get('date')) < HELD)) old.push([url, text]);
+    return JSON.parse(text);
   }
   const whyNot = (e) => (navigator.onLine === false || (e && (e.name === 'TypeError' || e.name === 'TimeoutError')) ? 'No connection. Check it and try again.' : 'The site did not answer. Try again in a moment.');
-  async function boot() {
-    S.error = null; S.modsError = null; S.worldError = false;
-    render(false);
-    const worldP = getJson('world.json').then((w) => { S.world = w && Array.isArray(w.builds) ? w : null; }).catch((e) => { S.world = null; S.worldError = !!e; });
-    const modsP = getJson('mods.json').then((m) => { S.mods = m && typeof m === 'object' ? m : { mods: [] }; }).catch((e) => { S.modsError = whyNot(e); });
-    try {
-      const data = await getJson('farms.json');
+  const take = {
+    'world.json': (w) => { S.world = w && Array.isArray(w.builds) ? w : null; },
+    'mods.json': (m) => { S.mods = m && typeof m === 'object' ? m : { mods: [] }; },
+    'farms.json': (data) => {
       S.meta = { researched: data.researched, minecraft_version: data.minecraft_version };
       const seen = new Set();
       S.farms = arr(data.farms).filter((f) => f && typeof f === 'object' && txt(f.id) && !seen.has(f.id) && seen.add(f.id));
+    },
+  };
+  async function boot() {
+    S.error = null; S.modsError = null; S.worldError = false;
+    render(false);
+    const get = (url) => getJson(url).then(take[url]);
+    const worldP = get('world.json').catch((e) => { S.world = null; S.worldError = !!e; });
+    const modsP = get('mods.json').catch((e) => { S.modsError = whyNot(e); });
+    try {
+      await get('farms.json');
       await worldP;
       S.loaded = true;
     } catch (e) {
@@ -2000,6 +2023,18 @@
     const r = parse();
     if (r.name === 'mods' && $('[aria-busy]', view)) render(true);
     else if (r.name === 'farm' && S.mods) { const f = farmById(r.id); const c = $('.col-c'); if (f && c && !$('.mods-line', c)) c.insertAdjacentHTML('beforeend', usefulMods(f)); }
+    freshen();
+  }
+  /** Shown from the last visit's copy: the page is drawn again only when a file has changed since. */
+  async function freshen() {
+    const news = await Promise.all(old.splice(0).map(async ([url, was]) => {
+      const res = await fetch(url, { cache: 'no-cache' }).catch(() => null);
+      const text = res && res.ok ? await res.text() : was;
+      if (text === was) return false;
+      take[url](JSON.parse(text));
+      return true;
+    })).catch((e) => { console.error(e); return []; });
+    if (news.some(Boolean)) redrawQuietly();
   }
   requestAnimationFrame(() => requestAnimationFrame(() => $$('[data-nav]').forEach((n) => n.classList.add('ready'))));
   setNav(parse());
